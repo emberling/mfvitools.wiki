@@ -46,6 +46,34 @@ Braces can also be used as inline comments. To avoid numbers being counted as tr
 
 * `l16` - default length. When a note is written in MML without a specified length, the most recently set default length is used instead. When not specified, the default is 8. This is reset whenever the end track command is encountered. (This command's behavior when given a number that isn't a valid note length is undefined. Single dotted notes are valid.)
 
+* `#` - line comment. ignores everything after it in the line on parsing. *preprocessor* statements like `#WAVE` and `#def` also use this form, so it's good practice to disambiguate true comments from any possible preprocessor directives with one or more of these techniques: start the comment after the first character of the line; put a space directly after the initial `#`; pair the comment signs (`##`).
+
+### notes
+A note on notes: Notes are single-byte commands that contain both a key and a length. Unlike some SPC formats, no octave data is stored -- there's one command for a C of a given length, one for a D, and so forth. Length *is* fully defined, with these options available:
+* `1` (192 ticks)
+* `2` (96 ticks)
+* `4.` (72 ticks)
+* `3` (64 ticks)
+* `4` (48 ticks)
+* `8.` (36 ticks)
+* `6` (32 ticks)
+* `8` (24 ticks)
+* `12` (16 ticks)
+* `16` (12 ticks)
+* `24` (8 ticks)
+* `32` (6 ticks)
+* `48` (4 ticks)
+* `64` (3 ticks)
+Any of those can be represented in one byte. Other dotted combinations can be used, but these will use additional bytes and won't be able to increment in any durations smaller than a 64th note.
+
+Notes are represented simply by the corresponding key (`a b c d e f g`).  
+Use + for sharp and - for flat. (`a+`, `b-`)
+Odd sharps and flats are allowed, but remember that octaves are NOT stored in note commands, only keys. `c-` writes a B to the file, and B is 11 semitones above C.
+For a duration other than the current default, add an appropriate number after the note: `c4 d8.e16 g2 f1`
+Numbers that don't correspond to an allowed note (e.g. `g17`) cause the note to be ignored entirely.
+
+In addition to the 12 standard keys, rests and ties are also available. Rests (`r`, `r4`, etc) stop all sound in the channel and leave the channel empty for the specified period. Ties (`^`, `^4`) just advance time without stopping or starting any notes. This is useful for holding a note for a duration that's not on the standard list (`g24^16` - 20 ticks), or for processing commands in the middle of a note, such as a volume fade or pitch bend.
+
 ### bytecode-equivalent commands
 
 ## macro definitions
