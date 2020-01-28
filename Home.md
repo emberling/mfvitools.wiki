@@ -17,8 +17,35 @@ In most cases, sequence data will contain eight distinct regions (tracks), each 
 
 Note that, also, the order in which tracks appear in a file has no bearing on which channels play those tracks. This is determined only by the track pointers in the header.
 
+### timing
+timing is based on tick intervals of 192 ticks per measure. tempo is expressed in (a very close approximation of) beats per minute. (note: most other AKAO revisions use different tempo scales.)
+
+Tempo must be set before any notes are played, or else the SPC700 will freeze.
+
 ## core MML commands
+mfvitools MML is based on rs3extool2 MML. MML files originally written for rs3extool2 should largely work in mfvitools as well, though some differences between RS3 and FF6 music formats may require adjustments.
+
+The basic idea of using MML for FF6 is to provide a human-readable and human-editable representation of music data; in many practical terms, writing music in MML can be thought of as similar to writing SNES code in ASM. Each basic MML symbol/command corresponds directly to a command in AKAO bytecode. (The structure of AKAO bytecode maps so plainly onto a standard MML format that it's clear that the original Square music team used MML, though they would have had different symbol mappings.)
+
+Most MML commands follow this basic structure: one character to represent the type of command it is, then a number representing the first parameter, a comma, a number representing the second parameter, and so forth. The same symbol will represent different commands based on the number of parameters after it. For example:  
+`m48,18,239` (enable vibrato, delay 48, period 18, depth 239)  
+`m24,1` (pitch bend next note over 24 ticks by 1 semitone)  
+`m12` (raise current transpose value by one octave)  
+`m` (disable vibrato)  
+
 ### 0-byte declarations
+* `#WAVE 0x20 0x1F` - the WAVE declaration sets up the instrument table. The example puts the sample with id $1F into program slot $20. By convention, hex numbers are used, and must be marked with 0x. Any text that is not interpretable as a number, and any text after the first two numbers, is ignored / treated as a comment, so it is valid to write:  
+`#WAVE 0x20 0x1F -- ocarina`
+
+* `{1}` - initial track pointers are set by placing numbers within braces. 1 through 8 will set the primary track pointers, and 9 through 16 will set an alternate start position if desired (if not present, the alternate position will be the same as the primary position). Any text other than numbers within the braces is not considered (allowing headings such as `{--------------- Track 1 ---------------}` to be used). More than one number within the same set of braces will still be counted (`{1 3}` will set a pointer for both channel 1 and channel 3). If more than one of the same track pointer are found, the last one is used.
+Braces can also be used as inline comments. To avoid numbers being counted as track pointers, also use single quotes: `{'1st string section'}`
+
+* `$101` - jump pointers. Various commands allow jumping directly to a certain point in the sequence; rather than work directly with the byte locations, in MML we abstract this to these named (well, numbered) locations. Any number can be used, though it may help to be systematic about it, to avoid collisions. 101 could be used for the first measure of the first track, for instance, and 421 for the 21st measure of the fourth track. Like track pointers, in case of duplicates, the last declared in the file is used.
+
+* `$` - infinite loop point. This is a special case of jump pointer: the next time the end track command is used (`;`), instead of stopping execution, it will jump to the infinite loop point and continue from there.
+
+* `l16` - default length. When a note is written in MML without a specified length, the most recently set default length is used instead. When not specified, the default is 8. This is reset whenever the end track command is encountered. (This command's behavior when given a number that isn't a valid note length is undefined. Single dotted notes are valid.)
+
 ### bytecode-equivalent commands
 
 ## macro definitions
