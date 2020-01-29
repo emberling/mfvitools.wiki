@@ -172,5 +172,47 @@ Scaling is performed in a macro call by adding either a `+`, `-`, or `*` after t
 With multiplication, decimals can be used, e.g. `'flute*v0.5'` for `|0 o4 v24 p64 %e1 m48,18,223 %r7`. Leading zeros can be omitted (`'flute*v.5'`) Scaling will cap out at appropriate maximum values: `'flute*v10'` -> `|0 o4 v127 p64 %e1 m48,18,223 %r7`. Multiple scales can be chained together on the same macro call for different commands: `'flute+o1*v2'` -> `|0 o5 v96 p64 %e1 m48,18,223 %r7`. Multiple scale calls for the same command won't currently work (e.g. `'flute*v2+v8'` will only perform the '+v8', ignoring the '*v2'. Last declared wins.)
 
 ## "percussion" macros
+While standard and scaled macros do well to allow a "mixing board" for standard instruments, percussion tracks introduce several additional problems that those methods do not solve, and may even exacerbate. Tuning percussion and auditioning different samples may require changing the played note, not just its octave. And rapid sample changes in percussion tracks makes macros such as the flute example above impractical due to all the wasted bytes. You don't want to use bytes on things like octave or volume or pan or echo unless you actually need them to change. But you also want the ability to differentiate different drum types and articulations by changing any or all of these. The percussion macro system is an attempt to solve this problem. It has many issues of its own, and can be difficult to deal with, but it does more or less work.
+
+Percussion symbols are defined with the `#drum` statement:  
+`#drum "c"=5a |A v64 p64 %e0`  
+Some key differences here between this and standard macros:  
+* The name of a percussion definition is limited to one symbol (here, `c`) and an optional following `+` or `-`. (Using sharps and flats after symbols allows easier translation from other formats that have their own key-based percussion mode, such as later AKAO4 revisions or the SuzukiSnes driver). The symbol can be any letter and is not case sensitive.
+* The symbols are also defined with a delimiter (`"`). This can theoretically be any character, but should only be set to a character with no other semantic meaning (e.g. `"`, `(`, `)`, `~`, `/`, `_`, `` ` ``). Double quotes are used by convention. If necessary, multiple delimiters can be used in a file, each having its own set of symbol definitions.
+* The first block of text after the `=` must contain a number followed by a note symbol. This sets the pitch of this symbol: this is an A on octave 5.
+* The remainder of the line is a list of commands that should be applied before playing the note itself. Unlike a standard macro, these will **only** be written to the file if the MML parser determines that they represent a change from existing state.
+
+Percussion macros are called by using the symbol within its delimiters as you would use a note:
+`"c8c8c16.c32"` -> `|A v64 p64 %e0 o5 a8a8a16.a32`
+
+After a character is found that is defined as a percussion delimiter, anything afterward is treated as a percussion macro-call symbol except:
+* the delimiter again (which returns parsing to normal)
+* `#` comments
+* ties (`^`) work as normal
+* a handful of characters with special meaning in percussion mode, defined below
+
+It's important to understand the limitations of this mode in order to use it effectively. MML parsing goes from top to bottom in each step: first definitions and other `#`-commands are read, then `'macros'` are converted to their equivalent MML, then the MML is converted from top to bottom into bytecode. Percussion calls are calculated during this last step. Since it's a linear top-to-bottom process, **the percussion parser is not aware of any jumps, loops, or other flow changes**. In fact, it is completely unaware of anything that happens outside itself, other than `;` (which resets the percussion state). Examples:  
+`|A "c8"` -> `|A |A v64 p64 %e0 o5 a8` (wasted bytes)  
+`"c8" |B %e1 o4 g8 "c8"` -> `|A v64 p64 %e0 o5 a8 |B %e1 o4 g8 a8` (wrong octave, program, and echo state)  
+With `#drum "d"=6d |A v64 p64 %e1`:  
+`"cdc"` -> `|A v64 p64 %e0 o5 a %e1 < d %e0 > a` (ok)
+`"c"[4"d"]"c"` -> `|A v64 p64 %e0 o5 a [4 %e1 < d ] %e0 > a` (runaway octave increase during loops, ending with an A8)
+
+To help address these issues, several special commands are available in percussion mode that manipulate the percussion parser's stored state.
+* `!` - remove an element from the state, so that the next call that uses this element will set it. Elements are defined by their MML symbol with 0 standing in for any parameters.  
+`"c !v0 c" -> "|A v64 p64 %e0 o5 a8 v64 a8"  
+There are a few special cases of this. `!!` resets state entirely except for octave (o0). A few elements can be accessed using an abbreviated form without the 0s: `|`, `@`, `o` (program change and octave).  
+While these allow significant flexibility, the most generally useful technique is simply to perform a full state reset ("!!!o") whenever the state becomes ambiguous, such as after playing non-percussion parts, at jump targets, and at the start of loops. These can then be optimized further if saving the space becomes necessary.
+* `\` - Lock or unlock the state. In this mode, only note and octave count; everything else is ignored, both in terms of setting the percussion state and in terms of writing to the bytecode sequence. This is typically used when something needs to be set manually outside percussion delimiters, such as a volume fade for a roll, and you want to avoid the volume being reset and the roll cancelled.  
+with `#drum "c+"=5b |A v96 p64 %e0`  
+`"ccc+c" v24,96 "\c32c32c32c32"` -> `|A v64 p64 %e0 o5 aa v96 b v64 a v24,96 b32b32b32b32`
+Locked state persists until either another `\` or the end delimiter (`"`):
+`"cc\c+\cc+"` -> `|A v64 p64 %e0 o5 aaba v96 b`
+* `:` - The source code calls this "silent mode", but it's probably better thought of as "set state mode", or "what should I pretend just happened?" mode. In this mode, any symbols will affect the percussion state, but not write anything to the sequence. Examples:  
+`["cccc+"j2"cc"]"c4"` -> `[ |A v64 p64 %e0 o5 aaa v96 b j2 v64 aa ] a4`. The naive parser thinks the c4 comes after a c, so it does not set volume and we end up with the c+ volume (96).  
+`["cccc+"j2"cc"]":c+:c4" -> `[ |A v64 p64 %e0 o5 aaa v96 b j2 v64 aa ] v64 a4`. The `:c+` instructs the parser to act as if a c+ just happened, without writing anything. This gives better information to the c4 which now ends up with proper volume (64).
+`"cc"[4"cc+"]` -> `|A v64 p64 %e0 o5 aa [4 a v96 b ]`. The cs played inside the loop will have the wrong volume.
+`"cc"[4":c+:cc+"]` -> `|A v64 p64 %e0 o5 aa [4 v64 a v96 b ]` The cs inside the loop have the correct volume.  
+This last technique is often useful, but should not be used without thinking carefully about what its effects will be, as it can create its own problems.
 
 ## other miscellaneous directives
