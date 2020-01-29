@@ -36,7 +36,7 @@ Most MML commands follow this basic structure: one character to represent the ty
 Parameters can also be written as negative, as some commands like pitch bends accept negative values. The parser doesn't distinguish between these parameters and others, though: any parameter 0 ~ 255 will be represented as written, and any parameter -128 ~ -1 will be represented in two's complement. 255 and -1 as parameters produce the same output.
 
 ### 0-byte declarations
-* `#WAVE 0x20 0x1F` - the WAVE declaration sets up the instrument table. The example puts the sample with id $1F into program slot $20. By convention, hex numbers are used, and must be marked with 0x. Any text that is not interpretable as a number, and any text after the first two numbers, is ignored / treated as a comment, so it is valid to write:  
+* `#WAVE 0x20 0x1F` - the WAVE declaration sets up the instrument table. The example puts the sample with id $1F into program slot $20. By convention, hex numbers are used, and must be marked with 0x. The only valid program slots for declaring samples are 0x20 through 0x2F. Any text that is not interpretable as a number, and any text after the first two numbers, is ignored / treated as a comment, so it is valid to write:  
 `#WAVE 0x20 0x1F -- ocarina`
 
 * `{1}` - initial track pointers are set by placing numbers within braces. 1 through 8 will set the primary track pointers, and 9 through 16 will set an alternate start position if desired (if not present, the alternate position will be the same as the primary position). Any text other than numbers within the braces is not considered (allowing headings such as `{--------------- Track 1 ---------------}` to be used). More than one number within the same set of braces will still be counted (`{1 3}` will set a pointer for both channel 1 and channel 3). If more than one of the same track pointer are found, the last one is used.
@@ -83,7 +83,7 @@ Capital X, Y, and Z stand in for parameter values. Actual commands are given in 
 #### basic channel state commands
 | MML Representation | Bytecode | # of bytes | Description |
 | --- | --- | --- | --- |
-| `@X` | `DC` | 2 | Program change. Sets the current channel to use sample X. May be written in decimal (`@32`) or hex (`@0x20`). |
+| `@X` | `DC` | 2 | Program change. Sets the current channel to use sample X. May be written in decimal (`@32`) or hex (`@0x20`). Valid sample numbers range from 0 to 7 (fixed) and 32 / 0x20 to 47 / 0x2F (customizable, defined in instrument table).|
 | `\|X` | `DC` | 2 | Program change (alternate). X is one hex digit only, and will choose the corresponding custom sample program: e.g. `\|0` = `@0x20` = `@32` => `DC 20` |
 | `vX` | `C4` | 2 | Set volume. 7 bit value; 0-127. |
 | `pX` | `C6` | 2 | Set pan. 7-bit value; 64 is center, 0 is left, 127 is right. |
