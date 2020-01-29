@@ -161,10 +161,10 @@ Macro calls are simply the name of the macro in single quotes. Both definitions 
 ### macro scaling
 Consider the case of macros used to set up instrument changes, as briefly mentioned above. It can be very convenient to have one place to change all sorts of things about how a conceptual instrument is represented in the sequence - volumes, octaves, vibrato, and so on. But this falls apart quickly if we need to use the instrument broadly in various octaves, at various volumes. Macro scaling is a solution to that problem.
 
-If we have the macro
-`#def flute= |0 o4 v48 p64 %e1 m48,18,223 %r7`
-then scaling might look like this:
-`'flute+o1'`
+If we have the macro  
+`#def flute= |0 o4 v48 p64 %e1 m48,18,223 %r7`  
+then scaling might look like this:  
+`'flute+o1'`  
 This macro call would write this into the sequence: `|0 o5 v48 p64 %e1 m48,18,223 %r7`
 
 Scaling is performed in a macro call by adding either a `+`, `-`, or `*` after the macro's name but before the closing quote, then the symbol of the command to change, then one or more numbers separated by commas. The scaled command is determined by the symbol and the number of commas: `'flute+m1'` would only affect relative transpose commands, `'flute+m0,1'` would only affect pitch bends, `'flute+m0,0,1'` would only affect vibrato, and so on. (The first two of these three examples would not affect the output at all, since those commands don't appear in this macro.) Numbers can be omitted entirely in order to leave parameters unchanged: `'flute+m,,1'` would work just like `'flute+m0,0,1'`, changing the vibrato depth to 224.
