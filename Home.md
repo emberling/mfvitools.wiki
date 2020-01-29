@@ -104,7 +104,7 @@ Capital X, Y, and Z stand in for parameter values. Actual commands are given in 
 | MML Representation | Bytecode | # of bytes | Description |
 | --- | --- | --- | --- |
 | `[` | `E2` | 2 | Loop start. Alias for `[2`. |
-| `[X` | `E2` | 2 | Loop start. Return to this point X times from the corresponding loop end command. Up to four loops can be nested. |
+| `[X` | `E2` | 2 | Loop start. Loop will iterate a total of X times. Up to four loops can be nested. |
 | `]` | `E3` | 1 | Loop end. Return to the current loop's start point unless you've already done so the appropriate number of times. If there's no active loop, then the track ends entirely. |
 | `;` | `F6` or `EB` | 3 or 1 | End track. If an infinite loop point has been set, perform a hard jump to that point. If not, stop playback for this channel. |
 | `;X` | `F6` | 3 | Hard jump. Resets all segment-specific data (percussion state, infinite loop point, default note length) and continues playback from jump target X. |
