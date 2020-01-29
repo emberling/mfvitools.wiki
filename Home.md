@@ -145,7 +145,31 @@ Capital X, Y, and Z stand in for parameter values. Actual commands are given in 
 
 Some additional, rarely used commands can be found in the [alphabetical MML command reference](../Alphabetical-MML-command-reference)
 ## macro definitions
+Macros are one of the core concepts of MML and the source of its name. A macro stores a series of commands under a name, and then that name can be used anywhere within the main sequence as a shorthand for that series of commands. This can be used to improve readability (`'clarinet'` instead of `|A`), to duplicate a recurring pattern, or to allow editing one definition to propagate to many places within the sequence. If you always want trumpets panned somewhat to the left, you can create a macro like:  
+`#def trumpet= |4 p48`
+and use this instead of writing the commands out manually each time: `'trumpet'`  
+Then if you decide that 48 isn't quite far enough left, you can just change the line to:
+`#def trumpet= |4 p32` 
+and every trumpet will change accordingly.
+
+The format is:
+`#def name= commands`.
+`name` is any text you like, with a few caveats: `#` can't be used because it comments out the remainder of the line; leading and trailing spaces are removed; single quotes are removed; and any names using `*`, `+`, or `-` can be defined but cannot be called, so are effectively unusable. `commands` is a set of text that is written into the MML in place of the macro call before the main parser process. (Whitespace is added before and after it.) Everything between the `=` and the end of the line (by newline or `#` comment) goes into the macro. Macro calls can be included in `commands` (avoid making infinite loops).
+
+Macro calls are simply the name of the macro in single quotes. Both definitions and calls are case insensitive.
+
 ### macro scaling
+Consider the case of macros used to set up instrument changes, as briefly mentioned above. It can be very convenient to have one place to change all sorts of things about how a conceptual instrument is represented in the sequence - volumes, octaves, vibrato, and so on. But this falls apart quickly if we need to use the instrument broadly in various octaves, at various volumes. Macro scaling is a solution to that problem.
+
+If we have the macro
+`#def flute= |0 o4 v48 p64 %e1 m48,18,223 %r7`
+then scaling might look like this:
+`'flute+o1'`
+This macro call would write this into the sequence: `|0 o5 v48 p64 %e1 m48,18,223 %r7`
+
+Scaling is performed in a macro call by adding either a `+`, `-`, or `*` after the macro's name but before the closing quote, then the symbol of the command to change, then one or more numbers separated by commas. The scaled command is determined by the symbol and the number of commas: `'flute+m1'` would only affect relative transpose commands, `'flute+m0,1'` would only affect pitch bends, `'flute+m0,0,1'` would only affect vibrato, and so on. (The first two of these three examples would not affect the output at all, since those commands don't appear in this macro.) Numbers can be omitted entirely in order to leave parameters unchanged: `'flute+m,,1'` would work just like `'flute+m0,0,1'`, changing the vibrato depth to 224.
+
+With multiplication, decimals can be used, e.g. `'flute*v0.5'` for `|0 o4 v24 p64 %e1 m48,18,223 %r7`. Leading zeros can be omitted (`'flute*v.5'`) Scaling will cap out at appropriate maximum values: `'flute*v10'` -> `|0 o4 v127 p64 %e1 m48,18,223 %r7`. Multiple scales can be chained together on the same macro call for different commands: `'flute+o1*v2'` -> `|0 o5 v96 p64 %e1 m48,18,223 %r7`. Multiple scale calls for the same command won't currently work (e.g. `'flute*v2+v8'` will only perform the '+v8', ignoring the '*v2'. Last declared wins.)
 
 ## "percussion" macros
 
