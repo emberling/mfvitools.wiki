@@ -6,18 +6,18 @@ Capital X, Y, and Z stand in for parameter values. Actual commands are given in 
 | MML Representation | Bytecode | # of bytes | Description |
 | --- | --- | --- | --- |
 | `@X` | `DC` | 2 | Program change. Sets the current channel to use sample X. May be written in decimal (`@32`) or hex (`@0x20`). |
-| `\|X` | `DC` | 2 | Program change (alternate). X is one hex digit only, and will choose the corresponding custom sample program: e.g. `\|0` = `@0x20` = `@32` => `DC 20`
-| `<` | `D7` | 1 | Increment octave / octave up. (No, this isn't a typo or backwards. It's not an arrow.)
-| `>` | `D8` | 1 | Decrement octave / octave down. (Remember how greater than / less than symbols work? Yeah, that.)
-| `[` | `E2` | 2 | Loop start. Alias for `[2`.
-| `[X` | `E2` | 2 | Loop start. Return to this point X times from the corresponding loop end command. Up to four loops can be nested.
-| `]` | `E3` | 1 | Loop end. Return to the current loop's start point unless you've already done so the appropriate number of times. If there's no active loop, then the track ends entirely.
-| `;` | `F6` or `EB` | 3 or 1 | End track. If an infinite loop point has been set, perform a hard jump to that point. If not, stop playback for this channel.
-| `;X` | `F6` | 3 | Hard jump. Resets all segment-specific data (percussion state, infinite loop point, default note length) and continues playback from jump target X.
-| `:X` | `FC` | 3 | Conditional jump. If an event trigger to advance the song to the next section has been sent since the last time this was encountered, jump to target X. If not, continue.
-| `&X` | `E8` | 2 | Set note duration. The next played note will last X ticks instead of whatever duration is specified by the note command. This only triggers once; `&48[c1]` would play a quarter note and then a whole note.
-| `jX` | `F5` | 4 | Loop break / conditional jump / jump to volta. If the current, top-level loop is on its Xth iteration or higher, the loop is cancelled and further execution jumps to after the next "end loop" (`]`) command found in the MML. This is calculated naively -- if the next end loop command isn't the end of this loop, you'll need to use the full version of this command instead (`jX,Y`)
-| `jX,Y` | `F5` | 4 | Loop break / conditional jump / jump to volta. If the current, top-level loop is on its Xth iteration or higher, the loop is cancelled and further execution jumps to the jump pointer `$Y`. Exception: if X is 1, the loop will *not* be cancelled, and the command instead functions as a conditional branch: if a loop currently exists, jump, otherwise don't. This behavior enables some odd tricks.
+| `\|X` | `DC` | 2 | Program change (alternate). X is one hex digit only, and will choose the corresponding custom sample program: e.g. `\|0` = `@0x20` = `@32` => `DC 20` |
+| `<` | `D7` | 1 | Increment octave / octave up. (No, this isn't a typo or backwards. It's not an arrow.) |
+| `>` | `D8` | 1 | Decrement octave / octave down. (Remember how greater than / less than symbols work? Yeah, that.) |
+| `[` | `E2` | 2 | Loop start. Alias for `[2`. |
+| `[X` | `E2` | 2 | Loop start. Return to this point X times from the corresponding loop end command. Up to four loops can be nested. |
+| `]` | `E3` | 1 | Loop end. Return to the current loop's start point unless you've already done so the appropriate number of times. If there's no active loop, then the track ends entirely. |
+| `;` | `F6` or `EB` | 3 or 1 | End track. If an infinite loop point has been set, perform a hard jump to that point. If not, stop playback for this channel. |
+| `;X` | `F6` | 3 | Hard jump. Resets all segment-specific data (percussion state, infinite loop point, default note length) and continues playback from jump target X. |
+| `:X` | `FC` | 3 | Conditional jump. If an event trigger to advance the song to the next section has been sent since the last time this was encountered, jump to target X. If not, continue. |
+| `&X` | `E8` | 2 | Set note duration. The next played note will last X ticks instead of whatever duration is specified by the note command. This only triggers once; `&48[c1]` would play a quarter note and then a whole note. |
+| `jX` | `F5` | 4 | Loop break / conditional jump / jump to volta. If the current, top-level loop is on its Xth iteration or higher, the loop is cancelled and further execution jumps to after the next "end loop" (`]`) command found in the MML. This is calculated naively -- if the next end loop command isn't the end of this loop, you'll need to use the full version of this command instead (`jX,Y`) |
+| `jX,Y` | `F5` | 4 | Loop break / conditional jump / jump to volta. If the current, top-level loop is on its Xth iteration or higher, the loop is cancelled and further execution jumps to the jump pointer `$Y`. Exception: if X is 1, the loop will *not* be cancelled, and the command instead functions as a conditional branch: if a loop currently exists, jump, otherwise don't. This behavior enables some odd tricks. |
 | `kX` | `DB` | 2 | Set detune. X is signed and uses units of 1/16 semitone. |
 | `m` | `CA` | 1 | Disable vibrato / pitch LFO. |
 | `mX` | `DA` | 2 | Add to transpose. X is a signed number of semitones. |
@@ -30,7 +30,7 @@ Capital X, Y, and Z stand in for parameter values. Actual commands are given in 
 | `pX,Y,Z` | `C8` | 3 | Pansweep / pan LFO. Pan shifts left and right repeatedly by Z units over Y ticks. X is ignored. |
 | `sX,Y` | `E9` or `EA` | 2 | Play sound effect. X is either 0 or 1 and selects which bank of sound effects to choose from. Y is the id of the sound effect to play. Once the sound effect is played, the channel stops entirely. |
 | `tX` | `F0` | 2 | Set tempo (in BPM, more or less). Affects all channels. |
-| `tX,Y` | `F1` | 3 | Tempo fade / tempo slide. Gradually change tempo from current position to Y over X ticks. |
+| `tX,Y` | `F1` | 3 | Tempo fade / tempo slide. Gradually change tempo from current position to Y over X ticks. Affects all channels. |
 | `u0` | `FA` | 1 | Clear output code. Effect and use unknown. |
 | `u1` | `F9` | 1 | Increment output code. Effect and use unknown. |
 | `v` | `CC` | 1 | Disable tremolo / volume LFO. |
@@ -40,7 +40,8 @@ Capital X, Y, and Z stand in for parameter values. Actual commands are given in 
 | `%a` | `E1` | 1 | Reset ADSR envelope to sample default. |
 | `%aX` | `DD` | 2 | Set ADSR attack rate. range 0-15, slow to fast, 15 is instant. |
 | `%bX` | `F7` | 2 | DO NOT USE. This is a legacy command for rs3extool mml support that writes an incomplete command to the bytecode sequence. |
-| `%bX,Y` | `F7` | 3 | Set echo feedback (with fade / slide). Gradually change echo feedback from current value to Y over X ticks. Use X = 0 for a plain "set echo feedback". Current value persists from previous songs. This affects all channels. | `%cX` | `CF` | 2 | Set noise clock (0-31). |
+| `%bX,Y` | `F7` | 3 | Set echo feedback (with fade / slide). Gradually change echo feedback from current value to Y over X ticks. Use X = 0 for a plain "set echo feedback". Current value persists from previous songs. This affects all channels.|
+| `%cX` | `CF` | 2 | Set noise clock (0-31). |
 | `%d0` | `FC` | 1 | DO NOT USE. This is a legacy command for rs3extool mml support that writes an incomplete command to the bytecode sequence. |
 | `%d1` | `FB` | 1 | Legacy command for rs3extool mml support. Functions as an alias for `%i` |
 | `%e0`, `%e1` | `D5`, `D4` | 1 | Disable (`%e0`) or enable (`%e1`) echo for this channel. |
