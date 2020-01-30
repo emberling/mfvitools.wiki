@@ -197,7 +197,7 @@ It's important to understand the limitations of this mode in order to use it eff
 `|A "c8"` -> `|A |A v64 p64 %e0 o5 a8` (wasted bytes)  
 `"c8" |B %e1 o4 g8 "c8"` -> `|A v64 p64 %e0 o5 a8 |B %e1 o4 g8 a8` (wrong octave, program, and echo state)  
 With `#drum "d"=6d |A v64 p64 %e1`:  
-`"cdc"` -> `|A v64 p64 %e0 o5 a %e1 < d %e0 > a` (ok)
+`"cdc"` -> `|A v64 p64 %e0 o5 a %e1 < d %e0 > a` (ok)  
 `"c"[4"d"]"c"` -> `|A v64 p64 %e0 o5 a [4 %e1 < d ] %e0 > a` (runaway octave increase during loops, ending with an A8)
 
 To help address these issues, several special commands are available in percussion mode that manipulate the percussion parser's stored state.  
