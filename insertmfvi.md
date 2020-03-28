@@ -68,6 +68,7 @@ Any invalid entry will be rendered as 0000.
 ### Tuning specifications
 Valid formats for tuning:
 * `A869`: Raw bytes, as found in the ROM tuning tables. AKAO-specific format. Signed, *big*-endian 16-bit value representing a pitch multiplier. A value of 0 multiplies by 1, and the extremes range from x0.5 at 8000 to (just under) x1.5 at 7FFF. In other words, it's a range from one octave below to 7 semitones above the root note. Depending on the recording pitch of your sample, there might be two options for tuning it, one octave apart.
+* `*0.6578`: Raw pitch multiplier, 0.5 to just under 1.5.
 * `-7.25`: Semitones up or down from root pitch to sound at. If outside the range of -12 to about +7, will adjust to an equivalent pitch at a different octave.
 * `^e+25`: Sets root note for the sample, plus or minus some cents. Add `^` before the note key if the root is above A5, or leave it out if the root is below A5. If the root is a flat or sharp, write it like this: `f+-36` (f-sharp minus 36 cents). Cents must be a one or two digit integer, or can be left out (in that case, leave out the + or - as well: `^e`, `f+`, etc.
 ### Envelope specifications
