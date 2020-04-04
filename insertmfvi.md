@@ -83,7 +83,7 @@ List files can contain both samples and sequences. Samples are defined under one
 The Beyond Chaos sample definition file (tables/samples.txt) will work without edits.
 
 Declaration format:  
-`{id}: {filename}, {loop}, {tuning}, {envelope}`. Formats for these fields are the same as above. Filename can omit the `.mml`.
+`{id}: {filename}, {loop}, {tuning}, {envelope}`. Formats for these fields are the same as above. Filename can omit the `.brr`.
 
 Example:  
 
