@@ -71,6 +71,7 @@ Valid formats for tuning:
 * `*0.6578`: Raw pitch multiplier, 0.5 to just under 1.5.
 * `-7.25`: Semitones up or down from root pitch to sound at. If outside the range of -12 to about +7, will adjust to an equivalent pitch at a different octave.
 * `^e+25`: Sets root note for the sample, plus or minus some cents. Add `^` before the note key if the root is above A5, or leave it out if the root is below A5. If the root is a flat or sharp, write it like this: `f+-36` (f-sharp minus 36 cents). Cents must be a one or two digit integer, or can be left out (in that case, leave out the + or - as well: `^e`, `f+`, etc.
+Note that this works differently from the root/cents tuning of the SoundFont2 file format and some others. Here, both root and cents apply to the root note (i.e. higher number -> lower output pitch at any given key). In SF2, "cents" is applied to the output pitch, and only the root key is "inverted". An SF2 tuning of 66 (F+) + 29 cents is equivalent to a mfvitools tuning of f+-29. 
 ### Envelope specifications
 Valid formats for default volume envelopes:
 * `FFE0`: Raw bytes, as found in the ROM tables. Generic SPC700 format. Bitfields arranged thus: `Gddd aaaa  sssr rrrr`. For AKAO G is always 1. See [ADSR reference](https://wiki.superfamicom.org/spc700-reference#toc-51) for values.
